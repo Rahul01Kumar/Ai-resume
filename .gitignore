@@ -1,0 +1,49 @@
+# Node
+node_modules/
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+package-lock.json
+
+# Env / secrets
+.env
+.env.*
+
+# Build output
+build/
+dist/
+.tmp/
+.temp/
+.cache/
+.cache-loader/
+
+# Testing / coverage
+coverage/
+.junit/
+.nyc_output/
+
+# Logs
+logs/
+*.log
+*.pid
+*.seed
+*.pid.lock
+
+# OS junk
+.DS_Store
+Thumbs.db
+
+# IDE
+.vscode/
+.idea/
+*.iml
+
+# Uploads and generated files
+uploads/
+public/uploads/
+
+# Misc
+*.local
+*.swp
+*.swo

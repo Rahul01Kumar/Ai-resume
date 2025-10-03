@@ -1,0 +1,1328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Resume Reader & Interview Prep</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        
+        body {
+            background: linear-gradient(135deg, #1a2a6c, #b21f1f, #fdbb2d);
+            color: white;
+            min-height: 100vh;
+            padding: 20px;
+        }
+        
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 15px;
+            padding: 30px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.3);
+        }
+        
+        h1 {
+            text-align: center;
+            margin-bottom: 30px;
+            font-size: 2.5rem;
+        }
+        
+        h2 {
+            text-align: center;
+            margin-bottom: 20px;
+            font-size: 1.8rem;
+        }
+        
+        .step {
+            display: none;
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        .step.active {
+            display: block;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        
+        .form-group {
+            margin-bottom: 20px;
+        }
+        
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: 600;
+        }
+        
+        input, textarea, button, select {
+            width: 100%;
+            padding: 12px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+        }
+        
+        input, textarea, select {
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+        }
+        
+        button {
+            background: #4CAF50;
+            color: white;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background 0.3s;
+        }
+        
+        button:hover {
+            background: #45a049;
+        }
+        
+        button:disabled {
+            background: #cccccc;
+            cursor: not-allowed;
+        }
+        
+        .upload-options {
+            display: flex;
+            gap: 20px;
+            margin-bottom: 20px;
+        }
+        
+        .upload-option {
+            flex: 1;
+            text-align: center;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        
+        .upload-option:hover {
+            background: rgba(255, 255, 255, 0.2);
+            transform: translateY(-2px);
+        }
+        
+        .upload-option.active {
+            background: rgba(76, 175, 80, 0.3);
+            border: 2px solid #4CAF50;
+        }
+        
+        .file-input {
+            display: none;
+        }
+        
+        .file-label {
+            display: block;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.1);
+            border: 2px dashed rgba(255, 255, 255, 0.3);
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+        
+        .file-label:hover {
+            background: rgba(255, 255, 255, 0.2);
+            border-color: rgba(255, 255, 255, 0.5);
+        }
+        
+        .file-name {
+            margin-top: 10px;
+            font-style: italic;
+            color: #ffeb3b;
+        }
+        
+        .question-container {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 25px;
+            border-radius: 10px;
+            margin: 20px 0;
+            border-left: 5px solid #4CAF50;
+        }
+        
+        .question-text {
+            font-size: 1.3rem;
+            margin-bottom: 20px;
+            line-height: 1.5;
+            font-weight: 500;
+        }
+        
+        .question-counter {
+            text-align: center;
+            margin-bottom: 10px;
+            font-size: 1.1rem;
+            color: #ffeb3b;
+        }
+        
+        .recording-status {
+            text-align: center;
+            margin: 15px 0;
+            font-weight: bold;
+            font-size: 1.1rem;
+        }
+        
+        .recording {
+            color: #ff4444;
+            animation: pulse 1.5s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+        
+        .user-answer {
+            background: rgba(255, 255, 255, 0.9);
+            color: #333;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 15px 0;
+            min-height: 100px;
+            border-left: 4px solid #2196F3;
+        }
+        
+        .progress-bar {
+            width: 100%;
+            height: 12px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 6px;
+            margin: 25px 0;
+            overflow: hidden;
+        }
+        
+        .progress {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            width: 0%;
+            transition: width 0.5s ease;
+            border-radius: 6px;
+        }
+        
+        .results-container {
+            text-align: center;
+        }
+        
+        .overall-score {
+            font-size: 2rem;
+            margin: 20px 0;
+            padding: 20px;
+            background: rgba(255, 255, 255, 0.15);
+            border-radius: 10px;
+            border: 2px solid #4CAF50;
+        }
+        
+        .domain-score {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 20px;
+            border-radius: 8px;
+            margin: 15px 0;
+            text-align: left;
+            border-left: 4px solid #2196F3;
+        }
+        
+        .domain-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+        
+        .score-bar {
+            height: 20px;
+            background: rgba(255, 255, 255, 0.2);
+            border-radius: 10px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+        
+        .score-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #4CAF50, #8BC34A);
+            border-radius: 10px;
+            transition: width 1s ease;
+        }
+        
+        .feedback {
+            font-style: italic;
+            margin-top: 10px;
+            color: #e0e0e0;
+        }
+        
+        .controls {
+            display: flex;
+            gap: 10px;
+            margin-top: 20px;
+            flex-wrap: wrap;
+        }
+        
+        .controls button {
+            flex: 1;
+            min-width: 120px;
+        }
+        
+        .btn-secondary {
+            background: #666;
+        }
+        
+        .btn-secondary:hover {
+            background: #555;
+        }
+        
+        .btn-warning {
+            background: #ff9800;
+        }
+        
+        .btn-warning:hover {
+            background: #f57c00;
+        }
+        
+        .btn-danger {
+            background: #f44336;
+        }
+        
+        .btn-danger:hover {
+            background: #d32f2f;
+        }
+        
+        .loading {
+            text-align: center;
+            padding: 20px;
+        }
+        
+        .spinner {
+            border: 4px solid rgba(255, 255, 255, 0.3);
+            border-radius: 50%;
+            border-top: 4px solid #4CAF50;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 20px;
+        }
+        
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        
+        .summary {
+            background: rgba(255, 255, 255, 0.15);
+            padding: 20px;
+            border-radius: 10px;
+            margin: 20px 0;
+            text-align: left;
+            border-left: 4px solid #ff9800;
+        }
+        
+        .interview-info {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 8px;
+        }
+        
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 2rem;
+            }
+            
+            .upload-options {
+                flex-direction: column;
+            }
+            
+            .controls {
+                flex-direction: column;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>AI Resume Reader & Interview Prep</h1>
+        
+        <!-- Step 1: User Info -->
+        <div id="step1" class="step active">
+            <div class="form-group">
+                <label for="userName">Your Name</label>
+                <input type="text" id="userName" placeholder="Enter your full name">
+            </div>
+            
+           
+            
+            <div class="upload-options">
+                <div class="upload-option active" id="textOption">
+                    <h3>📝 Paste Resume</h3>
+                    <p>Copy and paste your resume text</p>
+                </div>
+                <div class="upload-option" id="fileOption">
+                    <h3>📁 Upload File</h3>
+                    <p>Upload PDF, TXT, or DOCX</p>
+                </div>
+            </div>
+            
+            <!-- Text Input -->
+            <div id="textInput" class="form-group">
+                <label for="resumeText">Paste Your Resume Content</label>
+                <textarea id="resumeText" rows="12" placeholder="Paste your resume content here..."></textarea>
+            </div>
+            
+            <!-- File Upload -->
+            <div id="fileInput" class="form-group" style="display: none;">
+                <label class="file-label" for="resumeFile">
+                    <h3>📎 Click to Upload Resume</h3>
+                    <p>(PDF, TXT, DOCX - Max 10MB)</p>
+                    <div class="file-name" id="fileName">No file selected</div>
+                </label>
+                <input type="file" id="resumeFile" class="file-input" accept=".pdf,.txt,.docx">
+            </div>
+            
+            <button id="analyzeBtn">Analyze Resume & Generate Questions</button>
+        </div>
+        
+        <!-- Step 2: Interview Questions -->
+        <div id="step2" class="step">
+            <div class="interview-info">
+                <div><strong>Candidate:</strong> <span id="candidateName">-</span></div>
+                <div><strong>Role:</strong> <span id="interviewRole">-</span></div>
+                <div><strong>Progress:</strong> <span id="progressText">0/0</span></div>
+            </div>
+            
+            <div class="progress-bar">
+                <div class="progress" id="progressBar"></div>
+            </div>
+            
+            <div class="question-counter" id="questionCounter">Question 1 of 10</div>
+            
+            <div class="question-container">
+                <div class="question-text" id="questionText">Loading question...</div>
+                
+                <div class="recording-status" id="recordingStatus">
+                    Click "Start Recording" to answer the question
+                </div>
+                
+                <div class="user-answer" id="userAnswer">
+                    Your transcribed answer will appear here after you finish speaking...
+                </div>
+                
+                <div class="controls">
+                    <button id="speakQuestionBtn">🔊 Speak Question</button>
+                    <button id="startRecordingBtn">🎤 Start Recording</button>
+                    <button id="stopRecordingBtn" disabled>⏹️ Stop Recording</button>
+                    <button id="nextQuestionBtn" disabled>✅ Next Question →</button>
+                </div>
+                
+                <div class="controls">
+                    <button id="typeAnswerBtn" class="btn-secondary">⌨️ Type Answer Instead</button>
+                </div>
+
+                <div class="form-group" id="typedAnswerGroup" style="display: none;">
+                    <label for="typedAnswer">Type your answer</label>
+                    <textarea id="typedAnswer" rows="6" placeholder="Type your answer here..."></textarea>
+                </div>
+                
+                
+                <div class="controls">
+                    <button id="restartInterviewBtn" class="btn-warning">🔄 Restart Interview</button>
+                    <button id="exitInterviewBtn" class="btn-danger">🚪 Exit Interview</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Step 3: Results -->
+        <div id="step3" class="step">
+            <h2>Interview Results</h2>
+            
+            <div class="interview-info">
+                <div><strong>Candidate:</strong> <span id="resultCandidateName">-</span></div>
+                <div><strong>Role:</strong> <span id="resultInterviewRole">-</span></div>
+                <div><strong>Date:</strong> <span id="interviewDate">-</span></div>
+            </div>
+            
+            <div class="overall-score" id="overallScore">
+                Overall Performance: Calculating...
+            </div>
+            
+            <div class="summary" id="summaryText">
+                <h3>Summary</h3>
+                <p>Your performance analysis will appear here...</p>
+            </div>
+            
+            <div id="domainScores">
+                <!-- Domain scores will be inserted here -->
+            </div>
+            
+            <div class="controls">
+                <button id="restartBtn">🔄 Start New Interview</button>
+                <button id="downloadResultsBtn" class="btn-secondary">📥 Download Results</button>
+            </div>
+        </div>
+        
+        <!-- Loading Screen -->
+        <div id="loadingStep" class="step">
+            <div class="loading">
+                <div class="spinner"></div>
+                <h3 id="loadingText">Analyzing your resume...</h3>
+                <p>This may take a few moments</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // DOM Elements
+        const step1 = document.getElementById('step1');
+        const step2 = document.getElementById('step2');
+        const step3 = document.getElementById('step3');
+        const loadingStep = document.getElementById('loadingStep');
+        
+        // Step 1 Elements
+        const textOption = document.getElementById('textOption');
+        const fileOption = document.getElementById('fileOption');
+        const textInput = document.getElementById('textInput');
+        const fileInput = document.getElementById('fileInput');
+        const resumeFile = document.getElementById('resumeFile');
+        const fileName = document.getElementById('fileName');
+        const userName = document.getElementById('userName');
+        const jobRoleInput = document.getElementById('jobRole');
+        const resumeText = document.getElementById('resumeText');
+        const analyzeBtn = document.getElementById('analyzeBtn');
+        
+        // Step 2 Elements
+        const candidateName = document.getElementById('candidateName');
+        const interviewRole = document.getElementById('interviewRole');
+        const progressText = document.getElementById('progressText');
+        const progressBar = document.getElementById('progressBar');
+        const questionCounter = document.getElementById('questionCounter');
+        const questionText = document.getElementById('questionText');
+        const recordingStatus = document.getElementById('recordingStatus');
+        const userAnswer = document.getElementById('userAnswer');
+        const speakQuestionBtn = document.getElementById('speakQuestionBtn');
+        const startRecordingBtn = document.getElementById('startRecordingBtn');
+        const stopRecordingBtn = document.getElementById('stopRecordingBtn');
+        const nextQuestionBtn = document.getElementById('nextQuestionBtn');
+        const restartInterviewBtn = document.getElementById('restartInterviewBtn');
+        const exitInterviewBtn = document.getElementById('exitInterviewBtn');
+        const typeAnswerBtn = document.getElementById('typeAnswerBtn');
+        const typedAnswerGroup = document.getElementById('typedAnswerGroup');
+        const typedAnswer = document.getElementById('typedAnswer');
+        
+        // Step 3 Elements
+        const resultCandidateName = document.getElementById('resultCandidateName');
+        const resultInterviewRole = document.getElementById('resultInterviewRole');
+        const interviewDate = document.getElementById('interviewDate');
+        const overallScore = document.getElementById('overallScore');
+        const summaryText = document.getElementById('summaryText');
+        const domainScores = document.getElementById('domainScores');
+        const restartBtn = document.getElementById('restartBtn');
+        const downloadResultsBtn = document.getElementById('downloadResultsBtn');
+        
+        // Loading Elements
+        const loadingText = document.getElementById('loadingText');
+        
+        // State variables
+        let currentStep = 1;
+        let currentQuestion = 0;
+        let questions = [];
+        let answers = [];
+        let recognition = null;
+        let speechSynthesis = window.speechSynthesis;
+        let currentSessionId = null;
+        let uploadMethod = 'text'; // 'text' or 'file'
+        let interviewResults = null;
+        let micStream = null;
+        let recognitionRetryCount = 0;
+        const MAX_RECOGNITION_RETRIES = 0; // immediately fallback on network issues
+        // MediaRecorder fallback for voice capture
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let isRecording = false;
+        // removed auto-advance flag
+        
+        // Initialize the application
+        function init() {
+            setupEventListeners();
+            initSpeechRecognition();
+            setCurrentDate();
+        }
+        
+        // Set current date for results
+        function setCurrentDate() {
+            const now = new Date();
+            interviewDate.textContent = now.toLocaleDateString('en-US', {
+                year: 'numeric',
+                month: 'long',
+                day: 'numeric'
+            });
+        }
+        
+        // Setup event listeners
+        function setupEventListeners() {
+            // Upload method selection
+            textOption.addEventListener('click', () => switchUploadMethod('text'));
+            fileOption.addEventListener('click', () => switchUploadMethod('file'));
+            
+            // File selection
+            resumeFile.addEventListener('change', handleFileSelect);
+            
+            // Analyze button
+            analyzeBtn.addEventListener('click', handleResumeAnalysis);
+            
+            // Interview controls
+            speakQuestionBtn.addEventListener('click', speakCurrentQuestion);
+            startRecordingBtn.addEventListener('click', startRecording);
+            stopRecordingBtn.addEventListener('click', stopRecording);
+            nextQuestionBtn.addEventListener('click', goToNextQuestion);
+            restartInterviewBtn.addEventListener('click', confirmRestartInterview);
+            exitInterviewBtn.addEventListener('click', confirmExitInterview);
+            typeAnswerBtn.addEventListener('click', toggleTypedAnswer);
+            typedAnswer.addEventListener('input', handleTypedAnswerChange);
+            
+            // Results controls
+            restartBtn.addEventListener('click', restartApplication);
+            downloadResultsBtn.addEventListener('click', downloadResults);
+        }
+        
+        // Switch between upload methods
+        function switchUploadMethod(method) {
+            uploadMethod = method;
+            
+            if (method === 'text') {
+                textOption.classList.add('active');
+                fileOption.classList.remove('active');
+                textInput.style.display = 'block';
+                fileInput.style.display = 'none';
+            } else {
+                fileOption.classList.add('active');
+                textOption.classList.remove('active');
+                fileInput.style.display = 'block';
+                textInput.style.display = 'none';
+            }
+        }
+        
+        // Handle file selection
+        function handleFileSelect(e) {
+            if (this.files.length > 0) {
+                const file = this.files[0];
+                fileName.textContent = `${file.name} (${formatFileSize(file.size)})`;
+            } else {
+                fileName.textContent = 'No file selected';
+            }
+        }
+        
+        // Format file size
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+        
+        // Initialize speech recognition
+        function initSpeechRecognition() {
+            if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                recordingStatus.textContent = "Speech recognition not supported. Falling back to direct voice recording.";
+                recordingStatus.className = "recording-status";
+                return;
+            }
+            
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            recognition = new SpeechRecognition();
+            recognition.continuous = true;
+            recognition.interimResults = true;
+            recognition.lang = 'en-US';
+            
+            recognition.onstart = function() {
+                recordingStatus.textContent = "🎤 Recording... Speak now!";
+                recordingStatus.className = "recording-status recording";
+                startRecordingBtn.disabled = true;
+                stopRecordingBtn.disabled = false;
+                userAnswer.textContent = "Listening...";
+                isRecording = true;
+            };
+            
+            recognition.onresult = function(event) {
+                const results = event.results;
+                let interimTranscript = '';
+                let finalTranscript = answers[currentQuestion] || '';
+                for (let i = 0; i < results.length; i++) {
+                    const res = results[i];
+                    const text = res[0].transcript;
+                    if (res.isFinal) {
+                        finalTranscript = (finalTranscript + ' ' + text).trim();
+                    } else {
+                        interimTranscript = (interimTranscript + ' ' + text).trim();
+                    }
+                }
+                // Show live text while speaking
+                userAnswer.textContent = (finalTranscript || interimTranscript || '').trim() || 'Listening...';
+                
+                // When we have final text, save and allow Next
+                if (finalTranscript && results[results.length - 1].isFinal) {
+                    answers[currentQuestion] = finalTranscript;
+                    submitAnswer(currentQuestion, finalTranscript);
+                    recordingStatus.textContent = "✅ Recording complete!";
+                    recordingStatus.className = "recording-status";
+                    nextQuestionBtn.disabled = false;
+                }
+            };
+            
+            recognition.onerror = function(event) {
+                console.error('Speech recognition error', event.error);
+                let msg = "An unknown error occurred.";
+                if (event.error === 'not-allowed') {
+                    msg = "Microphone access was blocked. Please allow mic permissions for this site and try again.";
+                } else if (event.error === 'service-not-allowed') {
+                    msg = "Speech recognition service is not allowed. Check browser settings.";
+                } else if (event.error === 'no-speech') {
+                    msg = "No speech detected. Please speak clearly and try again.";
+                } else if (event.error === 'audio-capture') {
+                    msg = "No microphone was found or it's in use. Check your mic device and permissions.";
+                } else if (event.error === 'network') {
+                    // Immediately fallback to MediaRecorder without noisy error text
+                    startMediaRecorderFallback();
+                    return;
+                } else if (event.error) {
+                    msg = event.error;
+                }
+                recordingStatus.textContent = (event.error === 'network') ? msg : ("❌ Error: " + msg);
+                recordingStatus.className = "recording-status";
+                startRecordingBtn.disabled = false;
+                stopRecordingBtn.disabled = true;
+                userAnswer.textContent = "Error occurred during recording. Please try again.";
+                isRecording = false;
+            };
+            
+            recognition.onend = function() {
+                startRecordingBtn.disabled = false;
+                stopRecordingBtn.disabled = true;
+                isRecording = false;
+                // Enable Next for manual proceed; show guidance if no transcript
+                if (!answers[currentQuestion]) {
+                    userAnswer.textContent = 'No transcript captured. You can type your answer or click Next to continue.';
+                }
+                nextQuestionBtn.disabled = false;
+            };
+        }
+        
+        // Handle resume analysis
+        async function handleResumeAnalysis() {
+            const name = userName.value.trim();
+            const role = jobRoleInput ? jobRoleInput.value.trim() : '';
+            
+            if (!name) {
+                alert('Please enter your name');
+                return;
+            }
+            
+            if (uploadMethod === 'text' && !resumeText.value.trim()) {
+                alert('Please enter your resume content');
+                return;
+            }
+            
+            if (uploadMethod === 'file' && !resumeFile.files[0]) {
+                alert('Please select a resume file');
+                return;
+            }
+            
+            showLoading('Analyzing your resume...');
+            analyzeBtn.disabled = true;
+            
+            try {
+                let response;
+                
+                if (uploadMethod === 'text') {
+                    response = await fetch('/api/text-resume', {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                        },
+                        body: JSON.stringify({
+                            userName: name,
+                            resumeText: resumeText.value,
+                            jobRole: role
+                        })
+                    });
+                } else {
+                    const formData = new FormData();
+                    formData.append('resume', resumeFile.files[0]);
+                    formData.append('userName', name);
+                    formData.append('jobRole', role);
+                    
+                    response = await fetch('/api/upload-resume', {
+                        method: 'POST',
+                        body: formData
+                    });
+                }
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    currentSessionId = data.sessionId;
+                    questions = data.questions;
+                    
+                    if (questions && questions.length > 0) {
+                        // Set interview info
+                        candidateName.textContent = name;
+                        interviewRole.textContent = role || 'Not specified';
+                        resultCandidateName.textContent = name;
+                        resultInterviewRole.textContent = role || 'Not specified';
+                        
+                        showStep(2);
+                        loadQuestion(0);
+                    } else {
+                        throw new Error('No questions generated');
+                    }
+                } else {
+                    throw new Error(data.error || 'Failed to analyze resume');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error analyzing resume: ' + error.message);
+                showStep(1);
+            } finally {
+                analyzeBtn.disabled = false;
+            }
+        }
+        
+        // Show loading screen
+        function showLoading(message) {
+            loadingText.textContent = message;
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            loadingStep.classList.add('active');
+            currentStep = 'loading';
+        }
+        
+        // Show specific step
+        function showStep(step) {
+            document.querySelectorAll('.step').forEach(s => s.classList.remove('active'));
+            
+            if (step === 1) {
+                step1.classList.add('active');
+            } else if (step === 2) {
+                step2.classList.add('active');
+            } else if (step === 3) {
+                step3.classList.add('active');
+            }
+            
+            currentStep = step;
+        }
+        
+        // Load question
+        function loadQuestion(index) {
+            if (index < questions.length) {
+                currentQuestion = index;
+                questionText.textContent = questions[index];
+                userAnswer.textContent = answers[index] || "Your transcribed answer will appear here after you finish speaking...";
+                recordingStatus.textContent = "Click 'Start Recording' to answer the question";
+                recordingStatus.className = "recording-status";
+                nextQuestionBtn.disabled = true;
+                // removed auto-advance flag
+                
+                // Update progress
+                const progress = ((index) / questions.length) * 100;
+                progressBar.style.width = `${progress}%`;
+                progressText.textContent = `${index + 1}/${questions.length}`;
+                questionCounter.textContent = `Question ${index + 1} of ${questions.length}`;
+
+                // Auto-speak the question when it appears
+                setTimeout(() => {
+                    try { speakCurrentQuestion(); } catch {}
+                }, 150);
+            } else {
+                // All questions completed
+                submitAnswers();
+            }
+        }
+        
+        // Speak current question
+        function speakCurrentQuestion() {
+            if (speechSynthesis.speaking) {
+                speechSynthesis.cancel();
+                return;
+            }
+            
+            const utterance = new SpeechSynthesisUtterance(questions[currentQuestion]);
+            utterance.rate = 0.9;
+            utterance.pitch = 1;
+            utterance.volume = 1;
+            
+            utterance.onstart = function() {
+                speakQuestionBtn.textContent = "🔊 Speaking...";
+                speakQuestionBtn.disabled = true;
+            };
+            
+            utterance.onend = function() {
+                speakQuestionBtn.textContent = "🔊 Speak Question";
+                speakQuestionBtn.disabled = false;
+            };
+            
+            speechSynthesis.speak(utterance);
+        }
+        
+        // Start recording
+        async function startRecording() {
+            try {
+                // Ensure microphone permission and device availability
+                if (!micStream) {
+                    micStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                }
+            } catch (e) {
+                console.error('Microphone permission error', e);
+                recordingStatus.textContent = "❌ Error: Microphone permission denied or device unavailable.";
+                recordingStatus.className = "recording-status";
+                userAnswer.textContent = "Please allow microphone access in your browser and system settings, then try again.";
+                return;
+            }
+
+            if (recognition) {
+                userAnswer.textContent = "Starting recording...";
+                try {
+                    recognitionRetryCount = 0;
+                    recognition.start();
+                    isRecording = true;
+                } catch (e) {
+                    // Some browsers throw if called twice
+                    console.warn('Recognition start error', e);
+                }
+            } else {
+                // If speech recognition isn't available, use MediaRecorder fallback
+                startMediaRecorderFallback();
+            }
+        }
+
+        function recreateRecognizer() {
+            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+            if (!SpeechRecognition) return;
+            recognition = new SpeechRecognition();
+            recognition.continuous = false;
+            recognition.interimResults = false;
+            recognition.lang = 'en-US';
+            // Rebind handlers
+            initSpeechRecognition();
+        }
+        
+        // Stop recording
+        function stopRecording() {
+            // Guard against multiple rapid clicks
+            if (!isRecording) return;
+            isRecording = false;
+            stopRecordingBtn.disabled = true;
+            try {
+                if (recognition) {
+                    recognition.stop();
+                }
+            } catch {}
+            try {
+                if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                    mediaRecorder.stop();
+                }
+            } catch {}
+        }
+
+        // MediaRecorder fallback flow
+        function startMediaRecorderFallback() {
+            if (!micStream) return;
+            recordedChunks = [];
+            try {
+                mediaRecorder = new MediaRecorder(micStream, { mimeType: getSupportedMimeType() });
+            } catch (e) {
+                console.warn('MediaRecorder init failed, trying without mimeType', e);
+                mediaRecorder = new MediaRecorder(micStream);
+            }
+
+            mediaRecorder.onstart = function() {
+                recordingStatus.textContent = "🎤 Recording (fallback)... Speak now!";
+                recordingStatus.className = "recording-status recording";
+                startRecordingBtn.disabled = true;
+                stopRecordingBtn.disabled = false;
+                userAnswer.textContent = "Listening...";
+                isRecording = true;
+            };
+
+            mediaRecorder.ondataavailable = function(e) {
+                if (e.data && e.data.size > 0) {
+                    recordedChunks.push(e.data);
+                }
+            };
+
+            mediaRecorder.onstop = async function() {
+                const blob = new Blob(recordedChunks, { type: recordedChunks[0]?.type || 'audio/webm' });
+                userAnswer.textContent = 'Transcribing...';
+                nextQuestionBtn.disabled = true;
+                try { uploadAudioForTranscription(blob); } catch {}
+                startRecordingBtn.disabled = false;
+                stopRecordingBtn.disabled = true;
+                recordingStatus.textContent = "✅ Recording complete!";
+                recordingStatus.className = "recording-status";
+                isRecording = false;
+            };
+
+            try {
+                mediaRecorder.start();
+                // Auto-stop after 30s to keep files small and fast to transcribe
+                setTimeout(() => {
+                    if (isRecording && mediaRecorder && mediaRecorder.state === 'recording') {
+                        stopRecording();
+                    }
+                }, 30000);
+            } catch (e) {
+                console.error('Failed to start MediaRecorder', e);
+                recordingStatus.textContent = "❌ Error: Unable to start audio recording.";
+                recordingStatus.className = "recording-status";
+            }
+        }
+
+        function getSupportedMimeType() {
+            const candidates = [
+                'audio/webm;codecs=opus',
+                'audio/webm',
+                'audio/ogg;codecs=opus',
+                'audio/ogg',
+                'audio/wav'
+            ];
+            for (const type of candidates) {
+                if (MediaRecorder.isTypeSupported(type)) return type;
+            }
+            return '';
+        }
+
+        async function uploadAudioForTranscription(blob) {
+            try {
+                const formData = new FormData();
+                const ext = blob.type.includes('ogg') ? 'ogg' : (blob.type.includes('wav') ? 'wav' : 'webm');
+                formData.append('audio', blob, `answer.${ext}`);
+                userAnswer.textContent = 'Uploading audio...';
+
+                const controller = new AbortController();
+                const timeoutId = setTimeout(() => controller.abort(), 25000);
+                const response = await fetch('/api/transcribe', {
+                    method: 'POST',
+                    body: formData,
+                    signal: controller.signal
+                });
+                clearTimeout(timeoutId);
+                const data = await response.json();
+                if (data.success) {
+                    const transcript = (data.text || '').trim();
+                    if (transcript.length > 0) {
+                        userAnswer.textContent = transcript;
+                        answers[currentQuestion] = transcript;
+                        nextQuestionBtn.disabled = false;
+                        submitAnswer(currentQuestion, transcript);
+                    } else {
+                        userAnswer.textContent = 'Could not transcribe audio. Please type your answer to proceed.';
+                        nextQuestionBtn.disabled = true;
+                    }
+                } else {
+                    userAnswer.textContent = 'Transcription failed: ' + (data.error || 'Unknown error') + '. Please type your answer to proceed.';
+                    nextQuestionBtn.disabled = true;
+                }
+            } catch (e) {
+                console.error('Transcription upload error', e);
+                userAnswer.textContent = 'Network/timeout during transcription. Please type your answer to proceed.';
+                nextQuestionBtn.disabled = true;
+            }
+        }
+        
+        // Go to next question
+        function goToNextQuestion() {
+            loadQuestion(currentQuestion + 1);
+        }
+        
+        // Submit answer to backend
+        async function submitAnswer(questionIndex, answer) {
+            if (!currentSessionId) return;
+            
+            try {
+                await fetch('/api/submit-answer', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        sessionId: currentSessionId,
+                        questionIndex: questionIndex,
+                        answer: answer
+                    })
+                });
+            } catch (error) {
+                console.error('Error submitting answer:', error);
+            }
+        }
+        
+        // Submit all answers and get results
+        async function submitAnswers() {
+            showLoading('Evaluating your answers...');
+            
+            try {
+                const response = await fetch('/api/evaluate-interview', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        sessionId: currentSessionId
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (data.success) {
+                    interviewResults = data.evaluation;
+                    displayResults(interviewResults);
+                    showStep(3);
+                } else {
+                    throw new Error(data.error || 'Failed to evaluate answers');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Error evaluating answers: ' + error.message);
+                showStep(1);
+            }
+        }
+        
+        // Display results
+        function displayResults(results) {
+            overallScore.textContent = `Overall Performance: ${results.overallScore}/10`;
+            overallScore.style.background = getScoreColor(results.overallScore);
+            
+            if (results.summary) {
+                summaryText.innerHTML = `<h3>Summary</h3><p>${results.summary}</p>`;
+            }
+            
+            let domainsHTML = '';
+            if (results.domainScores && results.domainScores.length > 0) {
+                results.domainScores.forEach(domain => {
+                    domainsHTML += `
+                        <div class="domain-score">
+                            <div class="domain-header">
+                                <h3>${domain.domain}</h3>
+                                <span>${domain.score}/10</span>
+                            </div>
+                            <div class="score-bar">
+                                <div class="score-fill" style="width: ${domain.score * 10}%"></div>
+                            </div>
+                            <div class="feedback">${domain.feedback}</div>
+                        </div>
+                    `;
+                });
+            } else {
+                domainsHTML = '<p>No domain scores available</p>';
+            }
+            
+            domainScores.innerHTML = domainsHTML;
+            
+            // Animate score bars
+            setTimeout(() => {
+                document.querySelectorAll('.score-fill').forEach(bar => {
+                    bar.style.transition = 'width 1.5s ease';
+                });
+            }, 100);
+        }
+        
+        // Get color based on score
+        function getScoreColor(score) {
+            if (score >= 8) return 'rgba(76, 175, 80, 0.3)';
+            if (score >= 6) return 'rgba(255, 152, 0, 0.3)';
+            return 'rgba(244, 67, 54, 0.3)';
+        }
+        
+        // Confirm restart interview
+        function confirmRestartInterview() {
+            if (confirm('Are you sure you want to restart the interview? All your current progress will be lost.')) {
+                restartInterview();
+            }
+        }
+        
+        // Restart interview
+        function restartInterview() {
+            currentQuestion = 0;
+            answers = [];
+            loadQuestion(0);
+        }
+        
+        // Confirm exit interview
+        function confirmExitInterview() {
+            if (confirm('Are you sure you want to exit the interview? All your progress will be lost.')) {
+                showStep(1);
+            }
+        }
+        
+        // Restart application
+        function restartApplication() {
+            currentSessionId = null;
+            currentQuestion = 0;
+            questions = [];
+            answers = [];
+            interviewResults = null;
+            
+            // Reset form
+            userName.value = '';
+            if (jobRoleInput) jobRoleInput.value = '';
+            resumeText.value = '';
+            resumeFile.value = '';
+            fileName.textContent = 'No file selected';
+            
+            showStep(1);
+        }
+        
+        // Download results
+        function downloadResults() {
+            if (!interviewResults) {
+                alert('No results to download');
+                return;
+            }
+            
+            const resultText = generateResultsText();
+            const blob = new Blob([resultText], { type: 'text/plain' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `interview-results-${resultCandidateName.textContent}-${new Date().toISOString().split('T')[0]}.txt`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+        
+        // Generate results text for download
+        function generateResultsText() {
+            let text = `INTERVIEW RESULTS\n`;
+            text += `================\n\n`;
+            text += `Candidate: ${resultCandidateName.textContent}\n`;
+            text += `Role: ${resultInterviewRole.textContent}\n`;
+            text += `Date: ${interviewDate.textContent}\n\n`;
+            text += `OVERALL SCORE: ${interviewResults.overallScore}/10\n\n`;
+            
+            if (interviewResults.summary) {
+                text += `SUMMARY:\n${interviewResults.summary}\n\n`;
+            }
+            
+            text += `DOMAIN SCORES:\n`;
+            text += `--------------\n`;
+            
+            if (interviewResults.domainScores) {
+                interviewResults.domainScores.forEach(domain => {
+                    text += `\n${domain.domain}: ${domain.score}/10\n`;
+                    text += `Feedback: ${domain.feedback}\n`;
+                });
+            }
+            
+            text += `\n\nQUESTION & ANSWER SUMMARY:\n`;
+            text += `-------------------------\n\n`;
+            
+            questions.forEach((question, index) => {
+                text += `Q${index + 1}: ${question}\n`;
+                text += `A${index + 1}: ${answers[index] || 'No answer provided'}\n\n`;
+            });
+            
+            return text;
+        }
+
+        function toggleTypedAnswer() {
+            const isVisible = typedAnswerGroup.style.display === 'block';
+            typedAnswerGroup.style.display = isVisible ? 'none' : 'block';
+            if (!isVisible) {
+                typedAnswer.focus();
+                handleTypedAnswerChange();
+            }
+        }
+
+        function handleTypedAnswerChange() {
+            const value = typedAnswer.value.trim();
+            if (value.length > 0) {
+                userAnswer.textContent = value;
+                answers[currentQuestion] = value;
+                nextQuestionBtn.disabled = false;
+                // Submit to backend to keep consistency
+                submitAnswer(currentQuestion, value);
+            } else {
+                if (!answers[currentQuestion]) {
+                    nextQuestionBtn.disabled = true;
+                }
+            }
+        }
+        
+        // Initialize the app when DOM is loaded
+        document.addEventListener('DOMContentLoaded', init);
+        
+        // Mock API functions for demo (remove in production)
+        // These will be replaced with actual API calls to your backend
+        const USE_DEMO = false; // set true to use demo questions/results without backend
+        if (USE_DEMO) {
+            window.fetch = function(url, options) {
+                return new Promise((resolve) => {
+                    setTimeout(() => {
+                        if (url === '/api/text-resume' || url === '/api/upload-resume') {
+                            resolve({
+                                json: () => Promise.resolve({
+                                    success: true,
+                                    sessionId: 'demo-session-' + Date.now(),
+                                    questions: [
+                                        "Can you walk me through your experience with JavaScript and how you've used it in recent projects?",
+                                        "What backend technologies are you most comfortable with, and can you describe a challenging backend problem you solved?",
+                                        "How do you approach debugging complex issues in your code?",
+                                        "Describe a time you had to work with a difficult team member and how you handled the situation.",
+                                        "What experience do you have with database design and optimization?",
+                                        "How do you stay updated with the latest developments in your field?",
+                                        "Tell me about a project you're particularly proud of and what your contribution was.",
+                                        "How do you handle tight deadlines and multiple competing priorities?",
+                                        "What is your experience with cloud platforms like AWS or Azure?",
+                                        "Where do you see yourself in 5 years, and how does this role align with your career goals?"
+                                    ]
+                                })
+                            });
+                        } else if (url === '/api/submit-answer') {
+                            resolve({
+                                json: () => Promise.resolve({
+                                    success: true,
+                                    message: 'Answer saved successfully'
+                                })
+                            });
+                        } else if (url === '/api/evaluate-interview') {
+                            resolve({
+                                json: () => Promise.resolve({
+                                    success: true,
+                                    evaluation: {
+                                        overallScore: 7.8,
+                                        domainScores: [
+                                            { domain: "Technical Skills", score: 8.5, feedback: "Strong technical foundation with good practical experience in multiple programming languages and frameworks." },
+                                            { domain: "Problem Solving", score: 7.5, feedback: "Demonstrated good analytical thinking and a structured approach to solving complex problems." },
+                                            { domain: "Communication", score: 7.0, feedback: "Clear communication style but could benefit from more structured responses and better articulation of complex ideas." },
+                                            { domain: "Teamwork", score: 8.0, feedback: "Shows good collaborative skills and ability to work effectively in team environments." },
+                                            { domain: "Experience Relevance", score: 8.5, feedback: "Highly relevant experience with good alignment to the target role requirements." }
+                                        ],
+                                        summary: "Strong candidate with excellent technical skills and relevant experience. Communication could be more structured, but overall shows great potential for the role."
+                                    }
+                                })
+                            });
+                        }
+                    }, 1500);
+                });
+            };
+        }
+    </script>
+</body>
+</html>
