@@ -7,20 +7,62 @@ const pdf = (pdfModule && (pdfModule.default || pdfModule.pdf)) || pdfModule;
 const fs = require('fs');
 const path = require('path');
 const { OpenAI } = require('openai');
-require('dotenv').config();
+require('dotenv').config({ override: true });
 
 const app = express();
 const PORT = process.env.PORT || 3000;
 
+// Normalize and trim API key to avoid accidental whitespace issues
+let OPENAI_API_KEY = (process.env.OPENAI_API_KEY || '').trim();
+
+// If dotenv didn't populate the key (or it's empty), try to read .env directly as a fallback
+if (!OPENAI_API_KEY) {
+  try {
+    const envPath = path.join(__dirname, '.env');
+    if (fs.existsSync(envPath)) {
+      const raw = fs.readFileSync(envPath, 'utf8');
+      // Improved regex to handle 'export', spaces, and different environments
+      const match = raw.match(/^\s*(?:export\s+)?OPENAI_API_KEY\s*=\s*['"]?(.*?)['"]?\s*$/m);
+      if (match && match[1]) {
+        OPENAI_API_KEY = match[1].trim();
+        // Also ensure process.env is populated for other code
+        process.env.OPENAI_API_KEY = OPENAI_API_KEY;
+      }
+    }
+  } catch (e) {
+    // ignore file read errors
+  }
+}
+
+// Helper to check if the key is a placeholder
+const isPlaceholderKey = (key) => {
+  const placeholders = [
+    'your-openai-api-key-here',
+    'your_key_here',
+    'your-key-here',
+    'PASTE_YOUR_KEY_HERE',
+    'sk-...'
+  ];
+  return !key || placeholders.includes(key) || key.length < 20;
+};
+
 // Initialize OpenAI
 const openai = new OpenAI({
-  apiKey: process.env.OPENAI_API_KEY || 'your-openai-api-key-here'
+  apiKey: isPlaceholderKey(OPENAI_API_KEY) ? 'no-key-provided' : OPENAI_API_KEY
 });
 
-// Validate OpenAI API key early to surface clear errors
-if (!process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY === 'your-openai-api-key-here') {
-  console.warn('⚠️ OPENAI_API_KEY is missing or invalid. Set it in your .env file.');
+// Validate OpenAI API key early
+if (isPlaceholderKey(OPENAI_API_KEY)) {
+  console.warn('\n⚠️  OPENAI_API_KEY IS MISSING OR USING A PLACEHOLDER!');
+  console.warn('⚠️  Please update your .env file with a valid OpenAI API key.');
+  console.warn('⚠️  The app will run in "OFFLINE MODE" with limited features.\n');
 }
+
+// Debug: show key detection (safe)
+console.log('API Key Status:', isPlaceholderKey(OPENAI_API_KEY) ? 'Placeholder/Missing' : 'Configured');
+
+// Debug: show whether API key was loaded (do not print the key itself)
+console.log('OPENAI_API_KEY present:', !!OPENAI_API_KEY, 'length:', OPENAI_API_KEY ? OPENAI_API_KEY.length : 0);
 
 // Middleware
 app.use(cors());
@@ -41,12 +83,12 @@ const storage = multer.diskStorage({
   }
 });
 
-const upload = multer({ 
+const upload = multer({
   storage: storage,
   fileFilter: function (req, file, cb) {
-    if (file.mimetype === 'application/pdf' || 
-        file.mimetype === 'text/plain' || 
-        file.mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
+    if (file.mimetype === 'application/pdf' ||
+      file.mimetype === 'text/plain' ||
+      file.mimetype === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document') {
       cb(null, true);
     } else {
       cb(new Error('Only PDF, TXT, and DOCX files are allowed!'), false);
@@ -103,6 +145,12 @@ function extractTextFromTXT(filePath) {
 // AI-powered resume analysis
 async function analyzeResumeWithAI(resumeText, userName, jobRole = 'Software Engineer') {
   try {
+    // Check for placeholder key before calling AI
+    if (isPlaceholderKey(OPENAI_API_KEY)) {
+      console.log('Using local fallback for resume analysis (No API key)');
+      return generateFallbackQuestions(resumeText, userName, jobRole);
+    }
+
     const prompt = `
     Analyze the following resume for ${userName} and generate 10 relevant interview questions.
     
@@ -140,19 +188,19 @@ async function analyzeResumeWithAI(resumeText, userName, jobRole = 'Software Eng
     });
 
     const response = completion.choices[0].message.content;
-    
+
     // Parse JSON response
     try {
       const questions = JSON.parse(response);
       return questions;
     } catch (parseError) {
       // If JSON parsing fails, extract questions from text
-      const lines = response.split('\n').filter(line => 
-        line.trim().length > 10 && 
+      const lines = response.split('\n').filter(line =>
+        line.trim().length > 10 &&
         (line.includes('?') || line.match(/^\d+\./))
       );
-      
-      return lines.map(line => 
+
+      return lines.map(line =>
         line.replace(/^\d+\.\s*/, '').trim()
       ).slice(0, 10);
     }
@@ -169,39 +217,54 @@ function generateFallbackQuestions(resumeText, userName, jobRole) {
   const hints = [];
   try {
     const lower = (resumeText || '').toLowerCase();
-    if (lower.includes('javascript') || lower.includes('js')) hints.push('JavaScript');
-    if (lower.includes('python')) hints.push('Python');
-    if (lower.includes('react')) hints.push('React');
-    if (lower.includes('node')) hints.push('Node.js');
-    if (lower.includes('aws')) hints.push('AWS');
-    if (lower.includes('azure')) hints.push('Azure');
-    if (lower.includes('docker')) hints.push('Docker');
-    if (lower.includes('kubernetes')) hints.push('Kubernetes');
-    if (lower.includes('sql')) hints.push('SQL');
-    if (lower.includes('microservice')) hints.push('Microservices');
-  } catch {}
+    const skills = [
+      'javascript', 'python', 'java', 'react', 'node', 'aws', 'docker', 'sql', 'mongodb',
+      'typescript', 'angular', 'vue', 'spring', 'django', 'flask', 'kubernetes', 'git',
+      'html', 'css', 'agile', 'scrum', 'testing', 'devops', 'machine learning'
+    ];
+    skills.forEach(skill => {
+      if (lower.includes(skill)) hints.push(skill.charAt(0).toUpperCase() + skill.slice(1));
+    });
+  } catch { }
 
-  const techHint = hints.slice(0, 3).join(', ') || 'your primary technologies';
-  return [
+  const techPool = hints.length > 0 ? hints : ['the technologies you list'];
+  const getTech = () => techPool[Math.floor(Math.random() * techPool.length)];
+
+  const questionPool = [
     `Can you summarize your most relevant experience for ${role}, ${name}?`,
-    `Which projects best demonstrate your expertise in ${techHint}? What was your role?`,
-    `Describe a technically challenging problem you solved and your approach.`,
-    `How do you ensure code quality (testing, reviews, linters, CI/CD)?`,
+    `Which projects best demonstrate your expertise in ${getTech()}? What was your role?`,
+    `Describe a technically challenging problem you solved with ${getTech()} and your approach.`,
+    `How do you ensure code quality (testing, reviews, CI/CD) when working with ${getTech()}?`,
     `Tell me about a time you optimized performance. What metrics improved?`,
     `How do you design scalable systems? Walk through a recent architecture decision.`,
     `Share a mistake you made in a project and what you learned from it.`,
     `How do you collaborate across teams and handle conflicting priorities?`,
-    `What trade-offs did you consider in your most recent major implementation?`,
-    `What skills are you currently developing to grow toward ${role}?`
+    `What trade-offs did you consider in your most recent implementation using ${getTech()}?`,
+    `What skills are you currently developing to grow toward ${role}?`,
+    `How do you keep your technical skills in ${getTech()} up to date?`,
+    `Tell me about your experience with ${getTech()} in a production environment.`,
+    `How do you handle debugging complex production issues?`,
+    `Describe your ideal development workflow.`
   ];
+
+  // Shuffle and pick 10
+  return questionPool.sort(() => 0.5 - Math.random()).slice(0, 10);
 }
 
 // AI-powered answer evaluation
 async function evaluateAnswersWithAI(questions, answers, resumeText) {
   try {
-    // Hard guard: if no answers provided, return a strict low evaluation
     const answeredCount = (answers || []).filter(a => typeof a === 'string' && a.trim().length > 0).length;
     const totalCount = (questions || []).length || 0;
+
+    // Check for placeholder key before calling AI
+    if (isPlaceholderKey(OPENAI_API_KEY)) {
+      console.log('Using local fallback for evaluation (No API key)');
+      if (answeredCount === 0) return generateStrictNoAnswerEvaluation();
+      return generateFallbackEvaluation({ answeredCount, totalCount });
+    }
+
+    // Hard guard: if no answers provided, return a strict low evaluation
     if (answeredCount === 0) {
       return generateStrictNoAnswerEvaluation();
     }
@@ -278,7 +341,7 @@ async function evaluateAnswersWithAI(questions, answers, resumeText) {
     });
 
     const response = completion.choices[0].message.content;
-    
+
     try {
       const parsed = JSON.parse(response);
       // Post-process: if very few answers, cap scores conservatively
@@ -303,12 +366,12 @@ function generateFallbackEvaluation(context = {}) {
   const answeredRatio = totalCount > 0 ? (answeredCount / totalCount) : 0;
   const domains = [
     "Technical Skills",
-    "Problem Solving", 
+    "Problem Solving",
     "Communication",
     "Experience Relevance",
     "Confidence"
   ];
-  
+
   // Heuristic: penalize if few or no answers
   let minScore = 6, maxScore = 9, feedbackPrefix = 'Good performance in';
   if (answeredRatio === 0) {
@@ -324,9 +387,9 @@ function generateFallbackEvaluation(context = {}) {
     score: Math.round((Math.random() * (maxScore - minScore) + minScore) * 10) / 10,
     feedback: `${feedbackPrefix} ${domain.toLowerCase()}. Provide complete, detailed responses for a fair assessment.`
   }));
-  
+
   const overallScore = domainScores.reduce((sum, item) => sum + item.score, 0) / domainScores.length;
-  
+
   return {
     overallScore: Math.round(overallScore * 10) / 10,
     domainScores,
@@ -386,9 +449,9 @@ app.post('/api/upload-resume', upload.single('resume'), async (req, res) => {
     const file = req.file;
 
     if (!userName || !file) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Name and resume file are required' 
+      return res.status(400).json({
+        success: false,
+        error: 'Name and resume file are required'
       });
     }
 
@@ -430,9 +493,9 @@ app.post('/api/upload-resume', upload.single('resume'), async (req, res) => {
 
   } catch (error) {
     console.error('Upload Error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      error: error.message
     });
   }
 });
@@ -442,9 +505,9 @@ app.post('/api/text-resume', async (req, res) => {
     const { userName, resumeText, jobRole } = req.body;
 
     if (!userName || !resumeText) {
-      return res.status(400).json({ 
-        success: false, 
-        error: 'Name and resume text are required' 
+      return res.status(400).json({
+        success: false,
+        error: 'Name and resume text are required'
       });
     }
 
@@ -470,9 +533,9 @@ app.post('/api/text-resume', async (req, res) => {
 
   } catch (error) {
     console.error('Text Resume Error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      error: error.message
     });
   }
 });
@@ -482,9 +545,9 @@ app.post('/api/submit-answer', (req, res) => {
     const { sessionId, questionIndex, answer } = req.body;
 
     if (!sessionId || !sessions.has(sessionId)) {
-      return res.status(404).json({ 
-        success: false, 
-        error: 'Session not found' 
+      return res.status(404).json({
+        success: false,
+        error: 'Session not found'
       });
     }
 
@@ -498,9 +561,9 @@ app.post('/api/submit-answer', (req, res) => {
 
   } catch (error) {
     console.error('Submit Answer Error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      error: error.message
     });
   }
 });
@@ -510,9 +573,9 @@ app.post('/api/evaluate-interview', async (req, res) => {
     const { sessionId } = req.body;
 
     if (!sessionId || !sessions.has(sessionId)) {
-      return res.status(404).json({ 
-        success: false, 
-        error: 'Session not found' 
+      return res.status(404).json({
+        success: false,
+        error: 'Session not found'
       });
     }
 
@@ -539,9 +602,9 @@ app.post('/api/evaluate-interview', async (req, res) => {
 
   } catch (error) {
     console.error('Evaluation Error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      error: error.message
     });
   }
 });
@@ -555,11 +618,15 @@ app.post('/api/transcribe', audioUpload.single('audio'), async (req, res) => {
 
     const audioPath = req.file.path;
 
-    // Ensure API key exists
-    if (!process.env.OPENAI_API_KEY || process.env.OPENAI_API_KEY === 'your-openai-api-key-here') {
+    // Ensure API key exists and is not a placeholder
+    if (isPlaceholderKey(OPENAI_API_KEY)) {
       // Clean up file before returning
-      try { fs.unlinkSync(audioPath); } catch {}
-      return res.status(500).json({ success: false, error: 'OpenAI API key is not configured on the server' });
+      try { fs.unlinkSync(audioPath); } catch { }
+      return res.status(200).json({
+        success: false,
+        error: 'OpenAI API key is not configured. Voice transcription requires a valid key. Please type your answer instead.',
+        isPlaceholder: true
+      });
     }
 
     // Transcribe using Whisper
@@ -574,12 +641,21 @@ app.post('/api/transcribe', audioUpload.single('audio'), async (req, res) => {
     } catch (apiError) {
       console.error('Transcription API Error:', apiError);
       // Clean up file and return error
-      try { fs.unlinkSync(audioPath); } catch {}
-      return res.status(500).json({ success: false, error: 'Failed to transcribe audio' });
+      try { fs.unlinkSync(audioPath); } catch { }
+
+      let errorMsg = 'Failed to transcribe audio';
+      if (apiError.status === 401) errorMsg = 'Invalid API Key. Please check your .env file.';
+      if (apiError.status === 429) errorMsg = 'OpenAI Quota exceeded. Using typing mode instead.';
+
+      return res.status(500).json({
+        success: false,
+        error: errorMsg,
+        details: apiError.message
+      });
     }
 
     // Clean up uploaded file
-    try { fs.unlinkSync(audioPath); } catch {}
+    try { fs.unlinkSync(audioPath); } catch { }
 
     return res.json({ success: true, text: transcriptionText });
   } catch (error) {
@@ -591,11 +667,11 @@ app.post('/api/transcribe', audioUpload.single('audio'), async (req, res) => {
 app.get('/api/session/:sessionId', (req, res) => {
   try {
     const { sessionId } = req.params;
-    
+
     if (!sessions.has(sessionId)) {
-      return res.status(404).json({ 
-        success: false, 
-        error: 'Session not found' 
+      return res.status(404).json({
+        success: false,
+        error: 'Session not found'
       });
     }
 
@@ -612,11 +688,25 @@ app.get('/api/session/:sessionId', (req, res) => {
 
   } catch (error) {
     console.error('Get Session Error:', error);
-    res.status(500).json({ 
-      success: false, 
-      error: error.message 
+    res.status(500).json({
+      success: false,
+      error: error.message
     });
   }
+});
+
+// Help user verify API key status
+app.get('/api/debug-key', (req, res) => {
+  const key = OPENAI_API_KEY || '';
+  res.json({
+    present: key.length > 0,
+    length: key.length,
+    prefix: key.substring(0, 3) + '...',
+    suffix: '...' + key.substring(key.length - 3),
+    isPlaceholder: isPlaceholderKey(key),
+    envPath: path.join(__dirname, '.env'),
+    fileExists: fs.existsSync(path.join(__dirname, '.env'))
+  });
 });
 
 // Serve the frontend
@@ -627,9 +717,9 @@ app.get('/', (req, res) => {
 // Error handling middleware
 app.use((error, req, res, next) => {
   console.error('Server Error:', error);
-  res.status(500).json({ 
-    success: false, 
-    error: error.message 
+  res.status(500).json({
+    success: false,
+    error: error.message
   });
 });
 
